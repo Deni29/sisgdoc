@@ -52,15 +52,15 @@ const utilizadores = [
   {
     id: generateRandomId(),
     nome: 'João Silva',
-    email: 'joao@example.com',
-    palavra_passe: 'senha123',
+    email: 'demo-admin@example.invalid',
+
     grupoUtilizadoresId: gruposUtilizadores[0].id,
   },
   {
     id: generateRandomId(),
     nome: 'Maria Santos',
-    email: 'maria@example.com',
-    palavra_passe: 'senha456',
+    email: 'demo-user@example.invalid',
+
     grupoUtilizadoresId: gruposUtilizadores[1].id,
   },
   // Adicione mais usuários conforme necessário

@@ -1,6 +1,7 @@
 'use server';
 
-import { generateRandomId } from './placeholder-data'
+import { randomUUID } from 'node:crypto';
+import { requireSession } from './authorization';
 import { z } from 'zod'
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
@@ -12,19 +13,19 @@ import { AuthError } from 'next-auth';
 const FormSchema = z.object({
     documentId: z.string(),
     name: z.string({
-        invalid_type_error: 'Por favor insira um nome',
+        error: 'Por favor insira um nome',
     }),
     category: z.string({
-        invalid_type_error: 'Selecione uma categoria de documento.',
+        error: 'Selecione uma categoria de documento.',
     }),
     conteudo: z.string({
-        invalid_type_error: 'Selecione um arquivo (.docx, .xlxs, .pdf e .pptx).',
+        error: 'Selecione um arquivo (.docx, .xlxs, .pdf e .pptx).',
     }),
     status: z.string({
-        invalid_type_error: 'Selecione o status de um documento.',
+        error: 'Selecione o status de um documento.',
     }),
     department: z.string({
-        invalid_type_error: 'Selecione um departamento de documentos.',
+        error: 'Selecione um departamento de documentos.',
     }),
     user: z.string(),
 });
@@ -42,10 +43,11 @@ export type State = {
     message?: string | null;
 };
 
-export async function createDocument(prevState: State, formData: FormData) {
+export async function createDocument(prevState: State, formData: FormData): Promise<State> {
+    await requireSession();
     // Validate form fields using Zod
     const validatedFields = CreateDocument.safeParse({
-        documentId: generateRandomId(),
+        documentId: randomUUID(),
         name: formData.get('name'),
         category: formData.get('category'),
         conteudo: formData.get('conteudo')?.toString(),
@@ -65,7 +67,7 @@ export async function createDocument(prevState: State, formData: FormData) {
 
     // Prepare data for insertion into the database
     const { documentId, name, category, conteudo, status, user, department } = validatedFields.data;
-    const date = new Date().toISOString().split('T')[0];
+    const date = new Date();
 
     // Insert data into the database
     try {
@@ -95,13 +97,14 @@ export async function createDocument(prevState: State, formData: FormData) {
 }
 
 // Use Zod to update the expected types
-const UpdateDocument = FormSchema.omit({ documentId: true, date: true });
+const UpdateDocument = FormSchema.omit({ documentId: true });
 
 export async function updateDocument(
     id: string,
     prevState: State,
     formData: FormData,
-) {
+): Promise<State> {
+    await requireSession();
     const validatedFields = UpdateDocument.safeParse({
         name: formData.get('name'),
         category: formData.get('category'),
@@ -141,15 +144,16 @@ export async function updateDocument(
     redirect('/dashboard/document');
 }
 
-export async function deleteDocument(id: string) {
+export async function deleteDocument(id: string): Promise<void> {
+    await requireSession();
     try {
         await prisma.documento.delete({
             where: { id: id },
         });
         revalidatePath('/dashboard/document');
-        return { message: 'Deleted Document.' };
+        return;
     } catch (error) {
-        return { message: 'Database Error: Failed to Delete Document.' };
+        throw new Error('Database Error: Failed to Delete Document.');
     }
 }
 

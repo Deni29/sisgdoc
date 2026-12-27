@@ -12,7 +12,7 @@ import { Button } from '../button';
 import { createDocument } from '@/app/lib/actions';
 import DocumentStatus from '@/app/ui/documents/status';
 import { Utilizador, Departamento } from '@prisma/client';
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 
 const categories = [
   "Atas",
@@ -30,11 +30,11 @@ export default function Form({
   users,
   departments
 }: {
-  users: Utilizador[],
+  users: Pick<Utilizador, "id" | "nome">[],
   departments: Departamento[]
 }) {
   const initialState = { message: null, errors: {} };
-  const [state, dispatch] = useFormState(createDocument, initialState);
+  const [state, dispatch] = useActionState(createDocument, initialState);
 
   return (
     <form action={dispatch}>

@@ -1,13 +1,13 @@
 import {
   PrismaClient,
-  Utilizador,
 } from '@prisma/client';
 
-import { formatCurrency, formatDateToLocal } from './utils';
+import { requireSession } from './authorization';
 
 const prisma = new PrismaClient();
 
 export async function fetchAudit() {
+  await requireSession();
   // Add noStore() here prevent the response from being cached.
   // This is equivalent to in fetch(..., {cache: 'no-store'}).
 
@@ -30,6 +30,7 @@ export async function fetchAudit() {
 }
 
 export async function fetchLatestDocuments() {
+  await requireSession();
   try {
     const data = await prisma.documento.findMany({
       select: {
@@ -52,12 +53,13 @@ export async function fetchLatestDocuments() {
 }
 
 export async function fetchCardData() {
+  await requireSession();
   try {
     // You can probably combine these into a single SQL query
     // However, we are intentionally splitting them to demonstrate
     // how to initialize multiple queries in parallel with JS.
     const invoiceCountPromise = prisma.documento.findMany();
-    const customerCountPromise = prisma.utilizador.findMany();
+    const customerCountPromise = prisma.utilizador.count();
     const auditoriaCountPromise = prisma.auditoria.findMany();
 
     const data = await Promise.all([
@@ -67,7 +69,7 @@ export async function fetchCardData() {
     ]);
 
     const numberOfDocuments = Number(data[0].length ?? '0');
-    const numberOfUsers = Number(data[1].length ?? '0');
+    const numberOfUsers = data[1];
     const totalAuditoria = Number(data[2].length ?? '0');
     const totalPendingDocuments = Number(await prisma.documento.count({
       where: {
@@ -92,6 +94,7 @@ export async function fetchFilteredDocuments(
   query: string,
   currentPage: number,
 ) {
+  await requireSession();
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   try {
@@ -146,6 +149,7 @@ export async function fetchFilteredDocuments(
 }
 
 export async function fetchDocumentsPages(query: string) {
+  await requireSession();
   try {
     const count = await prisma.documento.count({
       where: {
@@ -169,6 +173,7 @@ export async function fetchDocumentsPages(query: string) {
 }
 
 export async function fetchDocuments() {
+  await requireSession();
   try {
     const documents = await prisma.documento.findMany({
       orderBy: {
@@ -185,6 +190,7 @@ export async function fetchDocuments() {
 }
 
 export async function fetchDocumentById(id: string) {
+  await requireSession();
   try {
     const document = await prisma.documento.findUnique({
       include: {
@@ -219,9 +225,11 @@ export async function fetchDocumentById(id: string) {
 }
 
 export async function fetchUserById(id: string) {
+  await requireSession();
   try {
     const user = await prisma.utilizador.findUnique({
       where: { id: id },
+      select: { id: true, nome: true, email: true },
     });
 
     //console.log(user);
@@ -233,6 +241,7 @@ export async function fetchUserById(id: string) {
 }
 
 export async function fetchProfileByUserId(id: string) {
+  await requireSession();
   try {
     const userProfile = await prisma.perfil.findUnique({
       where: { utilizadorId: id },
@@ -247,8 +256,10 @@ export async function fetchProfileByUserId(id: string) {
 }
 
 export async function fetchUsers() {
+  await requireSession();
   try {
     const users = await prisma.utilizador.findMany({
+      select: { id: true, nome: true },
       orderBy: {
         nome: 'asc', // Ordene por nome
       }
@@ -263,6 +274,7 @@ export async function fetchUsers() {
 }
 
 export async function fetchDepartment() {
+  await requireSession();
   try {
     const data = await prisma.departamento.findMany({
       select: {
@@ -281,6 +293,7 @@ export async function fetchDepartment() {
 }
 
 export async function fetchDepartmentById(id: string) {
+  await requireSession();
   try {
     const department = await prisma.departamento.findUnique({
       where: { id: id },
@@ -295,6 +308,7 @@ export async function fetchDepartmentById(id: string) {
 }
 
 export async function fetchFilteredUsers(query: string) {
+  await requireSession();
   try {
     const data = await prisma.utilizador.findMany({
       where: {
@@ -303,15 +317,12 @@ export async function fetchFilteredUsers(query: string) {
           { email: { contains: query } },
         ],
       },
-      include: {
+      select: {
+        id: true,
+        nome: true,
+        email: true,
         documento: {
-          select: {
-            id: true,
-            titulo: true,
-            Categoria: true,
-            status: true,
-            conteudo: true,
-          },
+          select: { status: true },
         },
         Perfil: {
           select: {
@@ -353,18 +364,5 @@ export async function fetchFilteredUsers(query: string) {
   } catch (err) {
     console.error('Database Error:', err);
     throw new Error('Failed to fetch users table.');
-  }
-}
-
-export async function getUser(email: string) {
-  try {
-    const user = await prisma.utilizador.findUnique({
-      where: { email: email },
-    });
-
-    return user as Utilizador;
-  } catch (error) {
-    console.error('Failed to fetch user:', error);
-    throw new Error('Failed to fetch user.');
   }
 }

@@ -10,13 +10,12 @@ import { fetchDocumentsPages } from '@/app/lib/data';
 export default async function Page({
     searchParams,
 }: {
-    searchParams?: {
-        query?: string;
-        page?: string;
-    };
+    searchParams: Promise<{ query?: string | string[]; page?: string | string[] }>;
 }) {
-    const query = searchParams?.query || '';
-    const currentPage = Number(searchParams?.page) || 1;
+    const params = await searchParams;
+    const query = typeof params.query === 'string' ? params.query : '';
+    const page = typeof params.page === 'string' ? Number(params.page) : 1;
+    const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
 
     const totalPages = await fetchDocumentsPages(query);
 
