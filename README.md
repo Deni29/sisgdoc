@@ -1,34 +1,43 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# SisGDoc
 
-## Getting Started
+Sistema de gestão de documentos com Next.js, Prisma (MySQL) e Auth.js.
 
-First, run the development server:
+## Desenvolvimento
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+Use Node.js 22.22.2 (ficheiro `.nvmrc`) e o npm como único gestor de dependências.
+
+```sh
+npm ci
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Preencha localmente `DATABASE_URL` com a ligação à sua base MySQL de desenvolvimento e `AUTH_SECRET` com um segredo novo, gerado de forma segura (por exemplo, `openssl rand -hex 32`). Nunca adicione os valores reais ao Git. Configure o endereço de autenticação/host de confiança para a sua infraestrutura de implantação de acordo com a documentação do Auth.js.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npx prisma validate
+npx prisma generate
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+Abra http://localhost:3000. As fontes Inter e Lusitana são distribuídas via npm e compiladas localmente, sem pedidos ao Google durante o build.
 
-## Learn More
+## Validação
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npm audit
+npm ls --all
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Com a versão de produção a correr localmente, execute `npm run test:security`. O teste verifica a página de login e os redireccionamentos sem sessão (não usa uma base real).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+## Base de dados e autenticação
 
-## Deploy on Vercel
+Não foram alterados o esquema MySQL nem as migrações Prisma existentes. O seed é apenas para uma base isolada de desenvolvimento e requer uma variável `SEED_PASSWORD` escolhida pelo operador, com pelo menos 12 caracteres e até 72 bytes UTF-8. Não execute o seed sobre dados existentes.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+As palavras-passe são verificadas exclusivamente com bcrypt; contas antigas que ainda tenham valores em texto simples requerem redefinição segura por um administrador antes da integração. O cadastro público e a recuperação automática de palavras-passe ainda não estão implementados. Não existe fallback para palavras-passe em texto simples.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Consulte [SECURITY.md](SECURITY.md) para os passos de segurança necessários antes da integração.

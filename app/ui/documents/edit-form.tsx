@@ -11,7 +11,7 @@ import { Button } from '@/app/ui/button';
 import { Departamento, Documento } from '@prisma/client';
 import DocumentStatus from './status';
 import { updateDocument } from '@/app/lib/actions';
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 
 const categories = [
   "Atas",
@@ -34,7 +34,7 @@ export default function EditInvoiceForm({
 }) {
   const initialState = { message: null, errors: {} };
   const updateDocumentWithId = updateDocument.bind(null, document.id);
-  const [state, dispatch] = useFormState(updateDocumentWithId, initialState);
+  const [state, dispatch] = useActionState(updateDocumentWithId, initialState);
 
   return (
     <form action={dispatch}>

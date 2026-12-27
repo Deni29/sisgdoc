@@ -1,5 +1,5 @@
 import LoginForm from '@/app/ui/login-form';
-import loginImage from '/public/assets/img/LoginImagem.png'
+import loginImage from '@/public/assets/img/LoginImagem.png'
 import Image from 'next/image'
 
 export default function LoginPage() {

@@ -4,8 +4,8 @@ import { fetchDocumentById, fetchDepartment } from '@/app/lib/data';
 import { Documento, Departamento } from '@prisma/client';
 import { notFound } from 'next/navigation';
 
-export default async function Page({ params }: { params: { id: string } }) {
-    const id = params.id;
+export default async function Page({ params }: { params: Promise<{ id: string }>  }) {
+    const { id } = await params;
 
     const [document, department] = await Promise.all([
         fetchDocumentById(id),
